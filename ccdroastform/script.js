@@ -928,7 +928,8 @@ function renderConfirmPanel(){
   list.innerHTML = roast.pendingConfirms.map(function(item, idx){
     var sp = item.label.indexOf(' ');
     return '<div class="event-confirm-item">' +
-      '<span class="event-confirm-item__label">' + escapeHtml(item.label.slice(0, sp)) + '（' + formatTime(item.t) + '）</span>' +
+      // 一筆提醒壓成一行：項目／時間上下兩行小字、－ 數值 ＋、取消／確認
+      '<span class="event-confirm-item__label">' + escapeHtml(item.label.slice(0, sp)) + '<small>' + formatTime(item.t) + '</small></span>' +
       '<div class="event-confirm-adjust">' +
         '<button type="button" data-action="minus" data-idx="' + idx + '" class="btn btn--outline btn--sm" aria-label="減少">－</button>' +
         '<span class="event-confirm-value">' + escapeHtml(item.label.slice(sp + 1)) + '</span>' +
@@ -936,7 +937,7 @@ function renderConfirmPanel(){
       '</div>' +
       '<div class="control-row">' +
         '<button type="button" data-action="cancel" data-idx="' + idx + '" class="btn btn--outline btn--sm">取消</button>' +
-        '<button type="button" data-action="confirm" data-idx="' + idx + '" class="btn btn--primary btn--sm">確認寫入</button>' +
+        '<button type="button" data-action="confirm" data-idx="' + idx + '" class="btn btn--primary btn--sm">確認</button>' +
       '</div>' +
     '</div>';
   }).join('');

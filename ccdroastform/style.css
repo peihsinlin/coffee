@@ -196,6 +196,7 @@ label > *:not(:first-child){ margin-top:6px; }
 .roast-top .capture-panel{ padding:10px 12px; box-shadow:0 6px 16px rgba(0,0,0,.18); }
 .roast-top .capture-panel--active{ padding:9px 11px; }
 .roast-top .capture-panel__label{ margin-bottom:6px; }
+#eventConfirmPanel .capture-panel__label{ font-size:.8rem; margin-bottom:4px; }
 .roast-top .event-confirm-list{ gap:6px; }
 .roast-top .adjust-input-row{ margin-bottom:8px; }
 .timer-face{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 16px 8px; text-align:center; }
@@ -232,6 +233,15 @@ label > *:not(:first-child){ margin-top:6px; }
 .event-confirm-adjust{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
 .event-confirm-adjust .btn{ width:40px; height:40px; padding:0; font-size:18px; font-weight:500; }
 .event-confirm-value{ min-width:44px; text-align:center; font-family:var(--mono); font-size:18px; font-weight:600; }
+/* 提醒確認一筆一行：不換行，按鈕與留白縮小，手機寬度（約 330px）也排得下 */
+.event-confirm-item{ flex-wrap:nowrap; gap:6px; padding:6px 8px; }
+.event-confirm-item__label{ display:flex; flex-direction:column; line-height:1.2; font-size:.88rem; flex:1 1 auto; min-width:0; }
+.event-confirm-item__label small{ font-family:var(--mono); font-size:.72rem; font-weight:500; color:var(--muted); }
+.event-confirm-adjust{ gap:4px; }
+.event-confirm-adjust .btn{ width:34px; height:34px; font-size:16px; }
+.event-confirm-value{ min-width:38px; font-size:16px; }
+.event-confirm-item .btn{ padding:7px 10px; }
+.event-confirm-item .control-row{ gap:4px; }
 
 .adjust-input-row{ display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:14px; }
 .adjust-step{ width:44px; height:44px; padding:0; font-size:20px; font-weight:500; flex:0 0 auto; }

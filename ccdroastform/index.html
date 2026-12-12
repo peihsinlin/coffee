@@ -363,7 +363,7 @@
       <div id="tempPrompt" class="capture-panel" hidden>
         <div class="capture-panel__label" id="tempPromptLabel">請輸入目前溫度</div>
         <form id="tempPromptForm" class="capture-panel__form">
-          <input type="number" inputmode="decimal" step="any" id="tempPromptInput" placeholder="°C" required>
+          <input type="text" inputmode="decimal" autocomplete="off" id="tempPromptInput" placeholder="°C（960＝96.0）" required>
           <button type="button" id="btnTempPromptCancel" class="btn btn--outline btn--sm">取消</button>
           <button type="submit" class="btn btn--primary btn--sm">記錄</button>
         </form>
@@ -503,6 +503,6 @@
   </main>
 </div>
 
-<script src="script.js?v=20260946"></script>
+<script src="script.js?v=20260947"></script>
 </body>
 </html>

@@ -477,6 +477,14 @@ function strokeSmoothPath(ctx, pts){
 
 // 四捨五入到小數點一位（溫度可輸入一位小數，相減後要去掉浮點誤差，例如 0.30000000000000004）
 function round1(v){ return Math.round(v * 10) / 10; }
+// 烘豆中輸入溫度：沒打小數點時，最後一位數字視為小數點後一位（960 → 96.0、1320 → 132.0），
+// 省去在手機鍵盤找小數點；有打小數點（含逗號）時照輸入的值。無法解析時回傳 NaN
+function parseTempEntry(raw){
+  var s = String(raw == null ? '' : raw).trim().replace(/[,，．]/g, '.');
+  if (/^\d+$/.test(s)) return round1(parseInt(s, 10) / 10);
+  if (/^\d*\.\d*$/.test(s) && /\d/.test(s)) return round1(parseFloat(s));
+  return NaN;
+}
 
 // 計算 RoR（升溫速率，°C/分鐘），優先用60秒間隔，不足時用30秒間隔*2估算
 function computeRorSeries(tempLog){
@@ -1833,9 +1841,8 @@ document.addEventListener('DOMContentLoaded', function(){
   document.getElementById('tempPromptForm').addEventListener('submit', function(e){
     e.preventDefault();
     var input = document.getElementById('tempPromptInput');
-    var val = parseFloat(input.value);
+    var val = parseTempEntry(input.value); // 960 → 96.0；溫度最多記到小數點一位
     if (isNaN(val)) return;
-    val = round1(val); // 溫度最多記到小數點一位
 
     // Mini500「回溫點」：畫面上的計時器歸零重新開始計算，但溫度紀錄與事件時間軸都不清空，
     // 回溫點本身的溫度會被記錄下來（接續在原本的紀錄之後）；設定頁「自訂操作提醒」裡的火力／風門

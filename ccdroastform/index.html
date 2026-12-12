@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20260937">
+<link rel="stylesheet" href="style.css?v=20260939">
 
 <!-- PWA：加到主畫面後可全螢幕、離線開啟。manifest.json 定義名稱／圖示／啟動畫面顏色，
      下面幾個 meta／link 標籤則是讓 iOS（Safari 對 PWA 的支援比較舊式，不看 manifest 裡對應的欄位）
@@ -333,9 +333,9 @@
       <div class="timer-face">
         <div class="timer-face__value" id="timerDisplay">00:00</div>
         <div class="timer-face__label">已烘焙時間</div>
+        <p class="ror-readout" id="rorReadout">RoR（升溫速率）－</p>
+        <p class="dev-readout" id="devReadout" hidden>發展時間 00:00（0.0%）</p>
       </div>
-      <p class="ror-readout" id="rorReadout">RoR（升溫速率）－</p>
-      <p class="dev-readout" id="devReadout" hidden>發展時間 00:00（0.0%）</p>
 
       <div class="control-row">
         <button type="button" id="btnPauseResume" class="btn btn--ghost">暫停</button>

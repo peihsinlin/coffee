@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20260939">
+<link rel="stylesheet" href="style.css?v=20260940">
 
 <!-- PWA：加到主畫面後可全螢幕、離線開啟。manifest.json 定義名稱／圖示／啟動畫面顏色，
      下面幾個 meta／link 標籤則是讓 iOS（Safari 對 PWA 的支援比較舊式，不看 manifest 裡對應的欄位）
@@ -330,11 +330,32 @@
         <span id="roastDate">—</span>
       </div>
 
+      <!-- 固定在畫面上方的區塊：計時器，以及操作提醒確認、調整風速／風門／火力的面板（跳出時不用往下捲） -->
+      <div class="roast-top">
       <div class="timer-face">
         <div class="timer-face__value" id="timerDisplay">00:00</div>
         <div class="timer-face__label">已烘焙時間</div>
         <p class="ror-readout" id="rorReadout">RoR（升溫速率）－</p>
         <p class="dev-readout" id="devReadout" hidden>發展時間 00:00（0.0%）</p>
+      </div>
+
+      <div id="eventConfirmPanel" class="capture-panel" hidden>
+        <div class="capture-panel__label">操作提醒確認（10秒內無動作將自動寫入）</div>
+        <div id="eventConfirmList" class="event-confirm-list"></div>
+      </div>
+
+      <div id="adjustPanel" class="capture-panel" hidden>
+        <div class="capture-panel__label" id="adjustPanelLabel">設定數值</div>
+        <div class="adjust-input-row">
+          <button type="button" id="adjustPanelMinus" class="btn btn--outline btn--sm adjust-step">－</button>
+          <input type="text" inputmode="numeric" pattern="[1-9]" maxlength="1" id="adjustPanelValue" class="adjust-value-input" value="5">
+          <button type="button" id="adjustPanelPlus" class="btn btn--outline btn--sm adjust-step">＋</button>
+        </div>
+        <div class="control-row">
+          <button type="button" id="btnAdjustCancel" class="btn btn--outline">取消</button>
+          <button type="button" id="btnAdjustSubmit" class="btn btn--primary">送出</button>
+        </div>
+      </div>
       </div>
 
       <div class="control-row">
@@ -367,24 +388,6 @@
           <button type="button" id="btnTempPromptCancel" class="btn btn--outline btn--sm">取消</button>
           <button type="submit" class="btn btn--primary btn--sm">記錄</button>
         </form>
-      </div>
-
-      <div id="eventConfirmPanel" class="capture-panel" hidden>
-        <div class="capture-panel__label">操作提醒確認（10秒內無動作將自動寫入）</div>
-        <div id="eventConfirmList" class="event-confirm-list"></div>
-      </div>
-
-      <div id="adjustPanel" class="capture-panel" hidden>
-        <div class="capture-panel__label" id="adjustPanelLabel">設定數值</div>
-        <div class="adjust-input-row">
-          <button type="button" id="adjustPanelMinus" class="btn btn--outline btn--sm adjust-step">－</button>
-          <input type="text" inputmode="numeric" pattern="[1-9]" maxlength="1" id="adjustPanelValue" class="adjust-value-input" value="5">
-          <button type="button" id="adjustPanelPlus" class="btn btn--outline btn--sm adjust-step">＋</button>
-        </div>
-        <div class="control-row">
-          <button type="button" id="btnAdjustCancel" class="btn btn--outline">取消</button>
-          <button type="button" id="btnAdjustSubmit" class="btn btn--primary">送出</button>
-        </div>
       </div>
 
       <div class="panel">

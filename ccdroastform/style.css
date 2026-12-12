@@ -189,8 +189,16 @@ label > *:not(:first-child){ margin-top:6px; }
 
 .roast-meta{ display:flex; justify-content:space-between; font-size:.85rem; color:var(--muted); padding:0 2px; }
 
-/* 計時器固定在畫面上方：捲動時仍看得到。box-shadow 往上蓋住頂端留白（含瀏海安全區），避免捲上去的內容從縫隙露出 */
-.timer-face{ --timer-top:max(8px, env(safe-area-inset-top)); position:sticky; top:var(--timer-top); z-index:6; box-shadow:0 calc(-1 * var(--timer-top) - 1px) 0 var(--bg); background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 16px 8px; text-align:center; }
+/* 計時器（連同操作提醒確認、調整面板）固定在畫面上方：捲動時仍看得到，面板跳出時不用往下捲。
+   box-shadow 往上蓋住頂端留白（含瀏海安全區），避免捲上去的內容從縫隙露出 */
+.roast-top{ --timer-top:max(8px, env(safe-area-inset-top)); position:sticky; top:var(--timer-top); z-index:6; box-shadow:0 calc(-1 * var(--timer-top) - 1px) 0 var(--bg); background:var(--bg); display:flex; flex-direction:column; gap:8px; }
+/* 固定區塊內的面板縮小留白，避免佔掉太多畫面 */
+.roast-top .capture-panel{ padding:10px 12px; box-shadow:0 6px 16px rgba(0,0,0,.18); }
+.roast-top .capture-panel--active{ padding:9px 11px; }
+.roast-top .capture-panel__label{ margin-bottom:6px; }
+.roast-top .event-confirm-list{ gap:6px; }
+.roast-top .adjust-input-row{ margin-bottom:8px; }
+.timer-face{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:10px 16px 8px; text-align:center; }
 .timer-face__value{ font-family:var(--mono); font-size:40px; font-weight:600; letter-spacing:.01em; font-variant-numeric:tabular-nums; line-height:1.15; }
 .timer-face__label{ font-size:.72rem; letter-spacing:.12em; color:var(--muted); margin-top:2px; }
 

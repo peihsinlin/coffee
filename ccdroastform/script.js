@@ -1402,6 +1402,20 @@ function renderLogTable(targetId){
   body.innerHTML = rows;
 }
 
+// 事件按鈕依固定順序才能按，避免誤按：前一個事件還沒記錄時，後面的按鈕停用；已記錄的也停用（刪除該筆紀錄後恢復）
+// Mini500：回溫點 → 澎到最大 → 第一聲 → 一爆起 → 一爆止 → 二爆起 → 二爆止；Fresh Roast：一爆起 → 一爆止 → 二爆起 → 二爆止
+var CRACK_ORDER_MINI = ['回溫點', '澎到最大', '第一聲', '一爆起', '一爆止', '二爆起', '二爆止'];
+var CRACK_ORDER_FRESH = ['一爆起', '一爆止', '二爆起', '二爆止'];
+function updateCrackButtons(){
+  if (!roast) return;
+  var order = (roast.machineName === 'Mini500') ? CRACK_ORDER_MINI : CRACK_ORDER_FRESH;
+  var done = function(label){ return (roast.crackEvents || []).some(function(e){ return e.label === label; }); };
+  document.querySelectorAll('.crack-btn').forEach(function(btn){
+    var i = order.indexOf(btn.dataset.label);
+    btn.disabled = (i < 0) || done(btn.dataset.label) || (i > 0 && !done(order[i - 1]));
+  });
+}
+
 // 刪除一筆新增錯誤的溫度紀錄（依時間 t 刪除）；若該時間點也是一爆／二爆事件，一併移除對應紀錄，
 // 並重新啟用被停用的爆點按鈕，若移除的是一爆起，也重設發展時間相關狀態
 function deleteTempPoint(t){
@@ -1409,9 +1423,8 @@ function deleteTempPoint(t){
   roast.tempLog = roast.tempLog.filter(function(p){ return p.t !== t; });
   var removedCracks = roast.crackEvents.filter(function(e){ return e.t === t; });
   roast.crackEvents = roast.crackEvents.filter(function(e){ return e.t !== t; });
+  updateCrackButtons();
   removedCracks.forEach(function(ev){
-    var btn = document.querySelector('.crack-btn[data-label="' + ev.label + '"]');
-    if (btn) btn.disabled = false;
     if (ev.label === '一爆起' && roast.firstCrackTime === t){
       roast.firstCrackTime = null;
       document.getElementById('devReadout').hidden = true;
@@ -1764,10 +1777,10 @@ document.addEventListener('DOMContentLoaded', function(){
     document.getElementById('timerDisplay').textContent = '00:00';
     document.getElementById('rorReadout').textContent = 'RoR（升溫速率）－';
     document.getElementById('devReadout').hidden = true;
-    document.querySelectorAll('.crack-btn').forEach(function(btn){ btn.disabled = false; });
     // Mini500 才顯示「回溫點／澎到最大／第一聲」，並把「調整風速」按鈕換成「調整風門」
     document.querySelectorAll('.crack-btn--mini').forEach(function(btn){ btn.hidden = (machineName !== 'Mini500'); });
     document.getElementById('btnChangeFan').textContent = (machineName === 'Mini500') ? '調整風門' : '調整風速';
+    updateCrackButtons();
     document.getElementById('weightAfter').value = '';
     document.getElementById('roastLevelBean').value = '';
     document.getElementById('roastLevelCoarse').value = '';
@@ -1875,8 +1888,7 @@ document.addEventListener('DOMContentLoaded', function(){
         roast.events.push({ label: tpl.label, seconds: roast.timeOffset + tpl.baseSeconds, baseSeconds: tpl.baseSeconds, triggered: false });
       });
       document.getElementById('devReadout').hidden = true;
-      var usedTpBtn = document.querySelector('.crack-btn[data-label="回溫點"]');
-      if (usedTpBtn) usedTpBtn.disabled = true;
+      updateCrackButtons();
       roast.pendingCrackLabel = null;
       idleTempPrompt();
       scheduleAnchoredDamperEvents('回溫點', tpT);
@@ -1895,8 +1907,7 @@ document.addEventListener('DOMContentLoaded', function(){
         roast.firstCrackTime = elapsed;
         document.getElementById('devReadout').hidden = false;
       }
-      var usedBtn = document.querySelector('.crack-btn[data-label="' + crackLabel + '"]');
-      if (usedBtn) usedBtn.disabled = true;
+      updateCrackButtons();
       roast.pendingCrackLabel = null;
       // Mini500：澎到最大／第一聲／一爆起／一爆止／二爆起／二爆止 也可能是風門提醒的錨定事件
       if (roast.machineName === 'Mini500') scheduleAnchoredDamperEvents(crackLabel, elapsed);

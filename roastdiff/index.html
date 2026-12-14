@@ -212,8 +212,23 @@ var NLCore = (function () {
     var rows = [], cols = [];
     for (var y = 0; y < h; y++) { var c = 0; for (var x = 0; x < w; x++) if (gray((y * w + x) * 4)) c++; if (c > w * 0.4) rows.push(y); }
     for (var x2 = 0; x2 < w; x2++) { var c2 = 0; for (var y2 = 0; y2 < h; y2++) if (gray((y2 * w + x2) * 4)) c2++; if (c2 > h * 0.4) cols.push(x2); }
-    function merge(a) { var out = []; a.forEach(function (v) { if (out.length && v - out[out.length - 1].e <= 2) out[out.length - 1].e = v; else out.push({ s: v, e: v }); }); return out.map(function (o) { return (o.s + o.e) / 2; }); }
-    return { rows: merge(rows), cols: merge(cols) };
+    function runs(a) { var out = []; a.forEach(function (v) { if (out.length && v - out[out.length - 1].e <= 2) out[out.length - 1].e = v; else out.push({ s: v, e: v }); }); return out; }
+    function mid(rs) { return rs.map(function (o) { return (o.s + o.e) / 2; }); }
+    var rr = runs(rows), cr = runs(cols);
+    // Some exports (Studio 7.6+) draw no gridlines, only the plot frame with short tick marks pointing inwards
+    // from its left and bottom edges: use the ticks as the gridlines
+    if ((rr.length < 3 || cr.length < 3) && rr.length >= 2 && cr.length >= 2) {
+      var top = rr[0].e, bot = rr[rr.length - 1].s, left = cr[0].e, right = cr[cr.length - 1].s;
+      function tick(i) { var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b); return mx >= 190 && mx < 252 && mx - Math.min(r, g, b) < 6; }
+      function isTick(px, k) { for (var j = 1; j <= 3; j++) if (!tick(px(j) * 4)) return false; return true; }
+      var tr = [], tc = [];
+      for (var ty = top + 3; ty <= bot - 3; ty++) if (isTick(function (j) { return ty * w + left + j; })) tr.push(ty);
+      for (var tx = left + 3; tx <= right - 3; tx++) if (isTick(function (j) { return (bot - j) * w + tx; })) tc.push(tx);
+      var rt = runs(tr), ct = runs(tc);
+      if (rr.length < 3 && rt.length >= 2) rr = [rr[0]].concat(rt, [rr[rr.length - 1]]);
+      if (cr.length < 3 && ct.length >= 2) cr = [cr[0]].concat(ct, [cr[cr.length - 1]]);
+    }
+    return { rows: mid(rr), cols: mid(cr) };
   }
 
   // ---------- glyph segmentation ----------
@@ -382,7 +397,8 @@ var NLCore = (function () {
         // a light pixel run that sits on the dark line is only its anti-aliased edge (or a marker), not the adjusted curve
         if (l != null && (b == null || Math.abs(l - b) >= 3)) adj.push({ t: t, v: l });
       }
-      // keep only runs of the adjusted curve that last at least 4 s; shorter specks are markers or edges
+      // keep only runs of the adjusted curve that last at least 15 s: shorter specks are markers or edges, or
+      // bits of the light-blue roast profile line that Studio 7.6+ (Mac) draws across the fan chart
       var segs = [], cur = null;
       adj.forEach(function (q, k) { if (!cur || q.t - adj[k - 1].t > 3) { cur = []; segs.push(cur); } cur.push(q); });
       segs.forEach(function (sg) { // the column on a vertical step reads mid-step: drop it, the step is drawn from the dark line
@@ -390,7 +406,7 @@ var NLCore = (function () {
         while (sg.length > 3 && Math.abs(sg[0].v - sg[2].v) > 3) sg.shift();
         while (sg.length > 3 && Math.abs(sg[sg.length - 1].v - sg[sg.length - 3].v) > 3) sg.pop();
       });
-      adj = [].concat.apply([], segs.filter(function (sg) { return sg[sg.length - 1].t - sg[0].t >= 4; }));
+      adj = [].concat.apply([], segs.filter(function (sg) { return sg[sg.length - 1].t - sg[0].t >= 15; }));
       return { base: base, adj: adj };
     };
     out.series = function (t1) { var a = []; for (var t = 0; t <= t1; t += 2) { var r = readAt(t), v = r.adj != null ? r.adj : r.base; if (v != null) a.push({ t: t, v: v }); } return a; };
@@ -493,7 +509,10 @@ var NLCore = (function () {
     var charge = arr[0].v, auc = 0;
     for (var k = 1; k < arr.length; k++) { var a = arr[k - 1], b = arr[k]; if (b.t > endT) break; auc += (Math.max(a.v - charge, 0) + Math.max(b.v - charge, 0)) / 2 * (b.t - a.t); }
     var temp = arr.filter(function (q) { return q.t <= endT; });
-    var ror = trace(isRor, rorOcc, 180, 0, endT, false).filter(function (q) { return q.t <= endT; });
+    var ror = trace(isRor, rorOcc, 180, 0, endT, false).filter(function (q) { return q.t <= endT; }), rorDerived = false;
+    // Some exports leave out the actual ROR line (only the profile / desired ROR are drawn): derive it from
+    // the bean temperature, as the slope of a straight-line fit over a window of ROR_WIN s on each side
+    if (ror.length < 20 && temp.length >= 20) { ror = deriveRor(temp); rorDerived = true; }
     // Heater power ("功率千瓦 × 100"): a black line on the same axis, value / 100 = kW. Only drawn when the
     // power series is shown in Studio when exporting. Follow it column by column from the left; tall black runs
     // are vertical lines (the drop), grey is the dashed actual-fan-speed line of some exports.
@@ -511,7 +530,18 @@ var NLCore = (function () {
       prevY = py; power.push({ t: fx.toVal(x), v: fy.toVal(py) / 100 });
     }
     if (power.length < 60 || power[power.length - 1].t - power[0].t < endT * 0.6) power = [];
-    return { charge: charge, auc: auc / 60, endT: endT, peak: mx, temp: thin(temp), ror: thin(ror), power: power };
+    return { charge: charge, auc: auc / 60, endT: endT, peak: mx, temp: thin(temp), ror: thin(ror), rorDerived: rorDerived, power: power };
+  }
+  var ROR_WIN = 20;
+  function deriveRor(temp) {
+    var out = [];
+    temp.forEach(function (q) {
+      var n = 0, st = 0, sv = 0, stt = 0, stv = 0;
+      temp.forEach(function (p) { var dt = p.t - q.t; if (Math.abs(dt) > ROR_WIN) return; n++; st += dt; sv += p.v; stt += dt * dt; stv += dt * p.v; });
+      var den = n * stt - st * st;
+      if (n >= 5 && den > 0) out.push({ t: q.t, v: (n * stv - st * sv) / den * 60 });
+    });
+    return out;
   }
 
   function thin(a) { var out = [], last = -9; a.forEach(function (q) { if (q.t - last >= 1) { out.push({ t: Math.round(q.t * 10) / 10, v: Math.round(q.v * 10) / 10 }); last = q.t; } }); return out; }
@@ -709,11 +739,6 @@ var NLRows = (function () {
       try { var f = C.analyzeFan(img, T); if (!f.error && !best && f.yMax > 400) best = f; } catch (e) { }
     }); });
     if (best) {
-      function val(sec) { var r = best.read(sec); return r.adj != null ? r.adj : r.base; }
-      var parts = ['起 ' + val(3)];
-      if (fcS != null) parts.push('一爆 ' + val(fcS));
-      if (dropS) parts.push('下豆 ' + val(dropS));
-      row.fanSpeed = parts.join('\n');
       // fan steps can come after the drop: read the fan curve until past the last one
       var fb = best.seriesBoth(Math.max(dropS || 600, lastStep ? lastStep + 25 : 0)); fanSeries = smoothSteps(fb.base); fanAdj = smoothSteps(fb.adj);
       // The adjusted curve is the base curve × (1 + sum of the fan steps so far). Computing it from the
@@ -722,6 +747,20 @@ var NLRows = (function () {
         var cum = 0; stepAdj.forEach(function (st) { if (st.t <= q.t) cum += st.a; });
         return Math.abs(cum) < 1e-9 ? null : { t: q.t, v: Math.round(q.v * (1 + cum) * 10) / 10 };
       }).filter(Boolean);
+      // Fan speed at start / first crack / drop, from the traced curves (the adjusted one where it applies).
+      // Taking the nearest dark pixel run instead could land on another dark line crossing the chart.
+      // The adjusted value counts only at the same second as the base point, so a step starting just after
+      // the event is not taken for the speed at the event (same rule as the phase averages below).
+      var adjAtS = {}; fanAdj.forEach(function (q) { adjAtS[q.t] = q.v; });
+      var val = function (sec) {
+        var nb = null; fanSeries.forEach(function (q) { if (nb == null || Math.abs(q.t - sec) < Math.abs(nb.t - sec)) nb = q; });
+        if (!nb || Math.abs(nb.t - sec) > 3) return '—';
+        return Math.round(nb.t in adjAtS ? adjAtS[nb.t] : nb.v);
+      };
+      var parts = ['起 ' + val(3)];
+      if (fcS != null) parts.push('一爆 ' + val(fcS));
+      if (dropS) parts.push('下豆 ' + val(dropS));
+      row.fanSpeed = parts.join('\n');
     }
     // Charge temperature + AUC from the roast chart
     row.charge = '—'; row.auc = '—';
@@ -786,7 +825,7 @@ var NLRows = (function () {
       else if (hasFc) lines.push('一爆前 ' + kj(0, fcS), '發展 ' + kj(fcS, endS));
       row.energy = lines.join('\n') + yNote + fcNote;
     }
-    row._curves = { temp: roast ? roast.temp : [], ror: roast ? roast.ror : [], power: thinPower(power), fan: fanSeries, fanAdj: fanAdj, fc: fcS, fcEst: est, drop: roast ? roast.endT : dropS };
+    row._curves = { temp: roast ? roast.temp : [], ror: roast ? roast.ror : [], rorDerived: !!(roast && roast.rorDerived), power: thinPower(power), fan: fanSeries, fanAdj: fanAdj, fc: fcS, fcEst: est, drop: roast ? roast.endT : dropS };
     return row;
   }
   // Power curve for the comparison chart: one point per second, smoothed with a straight-line fit through the
@@ -1106,7 +1145,8 @@ var SAMPLE = {"_fileName":"log0533.pdf","file":"log0533","preWeight":"100.0","pr
   function panelKeys() { return hasPower() ? ['temp', 'ror', 'fan', 'power'] : ['temp', 'ror', 'fan']; }
   function unitDomain(key, lo, hi, N) { var u = UNIT[key], a0 = key === 'ror' ? 0 : Math.floor(lo / u) * u; return [a0, a0 + N * u, u]; }
   var LEG_FONT = '15px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif', LEG_LH = 25, legCtx = document.createElement('canvas').getContext('2d');
-  function legendTexts(list, extra) { var t = list.map(function (r) { return r.file + (r.profile ? ' · ' + r.profile : '') + (r.damper ? ' (' + r.damper + ')' : ''); }); if (extra) t.push('淺色線＝風扇調節後'); return t; }
+  // key: the panel; on the ROR panel, mark reports whose ROR was computed from the bean temperature (no ROR line in the report)
+  function legendTexts(list, extra, key) { var t = list.map(function (r) { return r.file + (r.profile ? ' · ' + r.profile : '') + (r.damper ? ' (' + r.damper + ')' : '') + (key === 'ror' && r._curves && r._curves.rorDerived ? '（ROR 由豆溫計算）' : ''); }); if (extra) t.push('淺色線＝風扇調節後'); return t; }
   function legendRowsFor(texts, maxW) {
     legCtx.font = LEG_FONT; var rows = [[]], x = 0;
     texts.forEach(function (t, k) { var w = 24 + legCtx.measureText(t).width; if (x > 0 && x + w > maxW) { rows.push([]); x = 0; } rows[rows.length - 1].push({ k: k, x: x }); x += w + 16; });
@@ -1121,11 +1161,11 @@ var SAMPLE = {"_fileName":"log0533.pdf","file":"log0533","preWeight":"100.0","pr
     var cell = Math.min(pwMax * 60 / span, 80), pw = cell * span / 60, ph = N * cell;
     // legend above each panel, same look for all three: 18x3 swatch, 13px label, items flow and wrap
     var px = L + Math.round((pwMax - pw) / 2), legX = 16, legW = W - 32; // legends span the full width, edge to edge
-    var legRows = function (extra) { return legendRowsFor(legendTexts(cmpRows(), extra), legW).length; };
+    var legRows = function (extra, key) { return legendRowsFor(legendTexts(cmpRows(), extra, key), legW).length; };
     var panels = [], y = top, axisH = 34;
     var defs = [['temp', '豆溫 °C', 0], ['ror', 'ROR °C/min', 0], ['fan', '風扇轉速', 1], ['power', '加熱功率 kW', 0]], keys = panelKeys();
     defs.filter(function (p) { return keys.indexOf(p[0]) >= 0; }).forEach(function (p, i) {
-      var legH = legRows(p[2]) * LEG_LH;
+      var legH = legRows(p[2], p[0]) * LEG_LH;
       var legTop = y;
       y += legH + 24;
       panels.push({ key: p[0], label: p[1], x: px, y: y, w: pw, h: ph, legTop: legTop, legExtra: p[2], legW: legW, legX: legX });
@@ -1206,7 +1246,7 @@ var SAMPLE = {"_fileName":"log0533.pdf","file":"log0533","preWeight":"100.0","pr
     lay.panels.forEach(function (xt) { ctx.fillStyle = colors.muted; ctx.font = '11px ' + FONT; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('時間（分:秒）', xt.x + xt.w, xt.y + xt.h + 20); });
     // legends (same format above every panel)
     lay.panels.forEach(function (p) {
-      var texts = legendTexts(list, p.legExtra), rows = legendRowsFor(texts, p.legW);
+      var texts = legendTexts(list, p.legExtra, p.key), rows = legendRowsFor(texts, p.legW);
       ctx.font = LEG_FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       rows.forEach(function (row, ri) {
         row.forEach(function (it) {
